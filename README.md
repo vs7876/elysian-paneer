@@ -1,6 +1,6 @@
 # Prestige Elysian paneer orders
 
-A mobile page for Prestige Elysian residents to order Malai Paneer or Low Fat Paneer. The amount is the pack price you set. Residents pay the shown UPI ID, the order is saved to a Google Sheet, and WhatsApp opens with the message ready for the society group.
+A mobile page for Prestige Elysian residents to order Malai Paneer or Low Fat Paneer. The amount is the pack price you set. Residents pay the shown UPI ID, the order is saved to a Google Sheet, and WhatsApp opens a chat with the order number already written.
 
 GitHub Pages hosts only the page. The sheet is updated by a Google Apps Script web app. Change prices, the UPI ID, and the sheet URL in [`js/config.js`](js/config.js).
 
@@ -13,8 +13,7 @@ Open `js/config.js`.
 - `prices` lists each pack in grams and its price in rupees. The largest pack is 1,000 g. A larger amount is placed as two orders.
 - `upiId` is the account residents pay.
 - `payeeName` is the name shown in their UPI app.
-- `whatsappGroupName` is the group they should send the order to.
-- `whatsappGroupUrl` is optional. Paste a `https://chat.whatsapp.com/...` invite if you want an extra “open the group” button.
+- `whatsappNumber` is the mobile number that receives each order.
 
 ## 2. Connect the Google Sheet
 
@@ -27,7 +26,7 @@ Open `js/config.js`.
 7. Copy the web app URL. It ends in `/exec`.
 8. Paste it into `appsScriptUrl` in `js/config.js`.
 
-Opening that URL in a browser should show `{"ok":true,"service":"elysian-paneer"}` or download that text. After you edit the script later, deploy a new version. The old URL keeps running the previous code until you do.
+Opening that URL in a browser should show `{"ok":true,"service":"elysian-paneer"}` or download that text. After you edit the script later, deploy a new version. The old URL keeps running the previous code until you do. When an order is submitted, the script checks the sheet for the same flat and collection date. Deploy the latest script or that warning cannot see existing rows. The order is still saved.
 
 Each order is one row on the **Orders** tab: time in IST, order id, delivery date and time, name, mobile, flat, paneer, grams, amount, UPI ID, and whether the resident marked it as paid. If an older script is already deployed, deploy a new version so the sheet no longer expects a rate per kilogram.
 
@@ -50,12 +49,8 @@ The UPI ID and the Apps Script URL are visible to anyone who can open the page. 
 
 1. Enter the delivery date and time, name, mobile number, and flat.
 2. Choose Malai Paneer or Low Fat Paneer and the quantity in grams.
-3. Pay the amount with the UPI ID or the QR code. The QR includes the amount; the UPI app should be checked before paying.
-4. Tick **I have paid this amount** if the payment is done. The order can still be submitted without it.
-5. Submit. The row is added to the sheet, and WhatsApp opens with the order written out.
-6. Choose the society group and press send.
-
-A GitHub Pages site cannot post into a WhatsApp group on its own. WhatsApp opens with the message filled in, and the resident sends it to the group.
+3. The page shows where to pay. Payment is not mandatory Now, it can be done post delivery as well.
+4. Submit. The row is added to the sheet, the page shows the order number and details, and WhatsApp opens a chat with 9900047281 with the same message. Press send.
 
 ## Try it on this computer
 
@@ -68,5 +63,3 @@ Open http://127.0.0.1:8765/ . Check the amount maths with:
 ```bash
 npm test
 ```
-
-The QR drawing uses Kazuhiko Arase’s MIT-licensed generator in `vendor/qrcode.js`.

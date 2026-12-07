@@ -4,11 +4,14 @@
 // upiId           UPI ID that receives the payment.
 // payeeName       Name shown in the resident's UPI app.
 // appsScriptUrl   Web app URL from the Google Sheet script. It ends in /exec.
-// whatsappGroupName  Group residents should send the order to.
+// collectionNote  Where residents collect the paneer.
+// whatsappNumber     Mobile number that receives each order on WhatsApp.
+// whatsappGroupName  Kept for reference. Orders are sent to whatsappNumber.
 // whatsappGroupUrl   Optional invite link: https://chat.whatsapp.com/...
 
 export const CONFIG = {
   societyName: 'Prestige Elysian',
+  collectionNote: 'Please collect the paneer from Prestige Elysian, Tower 1, Flat No 1088',
   prices: {
     'Malai Paneer': {
       100: 90,
@@ -31,7 +34,8 @@ export const CONFIG = {
   },
   upiId: '9900047281@upi',
   payeeName: 'Prestige Elysian Paneer',
-  appsScriptUrl: '',
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzYyZ3_Rgrf_PyK1wVPRTFw9Z1YkSuDYmPpnbLnj9RqoLUo9PAfwc8SMJ6MatQLC5SZrQ/exec',
+  whatsappNumber: '9900047281',
   whatsappGroupName: 'PannerOrdersRecord',
   whatsappGroupUrl: 'https://chat.whatsapp.com/JPKZZSMDGr0DNulQhNcja5',
 };
