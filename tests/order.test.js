@@ -147,7 +147,7 @@ test('upi link keeps the VPA and includes the amount', () => {
   );
 });
 
-test('whatsapp message carries the order and opens 9900047281', () => {
+test('whatsapp message carries the order and opens the configured number', () => {
   const order = buildOrder(validInput, config, '2026-12-07', 0.1).order;
   const text = whatsappText(order, config);
   assert.match(text, /\*Order placed\* EP-261208-1900/);
@@ -158,7 +158,7 @@ test('whatsapp message carries the order and opens 9900047281', () => {
   assert.match(text, /Payment is not mandatory Now, it can be done post delivery as well/);
   const url = new URL(whatsappShareUrl(text, config.whatsappNumber));
   assert.equal(url.hostname, 'wa.me');
-  assert.equal(url.pathname, '/919900047281');
+  assert.equal(url.pathname, `/91${config.whatsappNumber}`);
   assert.match(url.searchParams.get('text'), /A-1204/);
 });
 
