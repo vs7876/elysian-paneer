@@ -44,10 +44,19 @@ export function formatDate(iso) {
 }
 
 export const COLLECTION_SLOTS = [
-  { value: '08:00', label: '8-10 AM' },
-  { value: '13:00', label: '1-3 PM' },
-  { value: '17:00', label: '5-7 PM' },
+  { value: '08:00', end: '10:00', label: '8-10 AM' },
+  { value: '13:00', end: '15:00', label: '1-3 PM' },
+  { value: '17:00', end: '19:00', label: '5-7 PM' },
 ];
+
+export function availableSlots(date, now = new Date()) {
+  if (date !== localISODate(now)) return COLLECTION_SLOTS;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return COLLECTION_SLOTS.filter((slot) => {
+    const [hour, minute] = slot.end.split(':').map(Number);
+    return nowMinutes < hour * 60 + minute;
+  });
+}
 
 export function normalizeTime(value) {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
