@@ -32,10 +32,10 @@ export const CONFIG = {
       1000: 920,
     },
   },
-  upiId: '9900047281@upi',
+  upiId: 'tarunaoberoi@okhdfcbank',
   payeeName: 'Prestige Elysian Paneer',
   appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzYyZ3_Rgrf_PyK1wVPRTFw9Z1YkSuDYmPpnbLnj9RqoLUo9PAfwc8SMJ6MatQLC5SZrQ/exec',
-  whatsappNumber: '9900047281',
+  whatsappNumber: '9988845200',
   whatsappGroupName: 'PannerOrdersRecord',
   whatsappGroupUrl: 'https://chat.whatsapp.com/JPKZZSMDGr0DNulQhNcja5',
 };

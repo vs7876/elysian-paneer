@@ -50,7 +50,7 @@ The UPI ID and the Apps Script URL are visible to anyone who can open the page. 
 1. Enter the delivery date and time, name, mobile number, and flat.
 2. Choose Malai Paneer or Low Fat Paneer and the quantity in grams.
 3. The page shows where to pay. Payment is not mandatory Now, it can be done post delivery as well.
-4. Submit. The row is added to the sheet, the page shows the order number and details, and WhatsApp opens a chat with 9900047281 with the same message. Press send.
+4. Submit. The row is added to the sheet, the page shows the order number and details, and WhatsApp opens a chat with the number in `js/config.js` with the same message. Press send.
 
 ## Try it on this computer
 
