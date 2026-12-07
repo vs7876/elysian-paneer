@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#efe7db" />
+  <meta name="description" content="Order Malai or Low Fat paneer for a Prestige Elysian flat." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Elysian Paneer" />
+  <title>Prestige Elysian paneer order</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%239a3412'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' font-family='Georgia' fill='%23fffaf3'%3EP%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <div class="mark" aria-hidden="true">P</div>
+      <div>
+        <p class="eyebrow">Paneer order</p>
+        <h1 id="societyName" translate="no">Prestige Elysian</h1>
+      </div>
+    </header>
+    <p class="lede">Choose a delivery time, see the amount, and pay by UPI.</p>
+
+    <noscript>
+      <p class="banner">Turn on JavaScript to place a paneer order.</p>
+    </noscript>
+
+    <div id="setup" class="banner" hidden></div>
+
+    <form id="orderForm" novalidate>
+      <fieldset>
+        <legend>Delivery expected</legend>
+        <p class="hint">When the paneer should reach your flat.</p>
+        <div class="pair">
+          <div class="field" data-field="deliveryDate">
+            <label for="deliveryDate">Date</label>
+            <input id="deliveryDate" name="deliveryDate" type="date" required />
+            <p class="field-error" id="deliveryDateError" hidden></p>
+          </div>
+          <div class="field" data-field="deliveryTime">
+            <label for="deliveryTime">Time</label>
+            <input id="deliveryTime" name="deliveryTime" type="time" step="60" required />
+            <p class="field-error" id="deliveryTimeError" hidden></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your details</legend>
+        <div class="field" data-field="name">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="60" required />
+          <p class="field-error" id="nameError" hidden></p>
+        </div>
+        <div class="field" data-field="mobile">
+          <label for="mobile">Mobile number</label>
+          <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile" required />
+          <p class="field-error" id="mobileError" hidden></p>
+        </div>
+        <div class="field" data-field="flat">
+          <label for="flat">Flat number</label>
+          <input id="flat" name="flat" type="text" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="A-1204" required />
+          <p class="field-error" id="flatError" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset data-field="paneerType">
+        <legend>Paneer</legend>
+        <div class="choices" id="paneerTypes"></div>
+        <p class="field-error" id="paneerTypeError" hidden></p>
+        <div class="field" data-field="quantityGrams">
+          <p class="pack-label" id="quantityLabel">Quantity</p>
+          <div class="packs" id="quantityPacks" role="radiogroup" aria-labelledby="quantityLabel"></div>
+          <p class="hint" id="quantityHint">Choose a paneer to see the pack sizes.</p>
+          <p class="split-note" id="splitOrder">For more than 1,000 g, place two orders.</p>
+          <p class="field-error" id="quantityGramsError" hidden></p>
+        </div>
+      </fieldset>
+
+      <section class="pay" aria-labelledby="payTitle">
+        <h2 id="payTitle">Amount to pay</h2>
+        <p class="amount" id="amount" aria-live="polite">—</p>
+        <p class="bill-detail" id="billDetail">Choose a paneer and a pack size to see the amount.</p>
+        <p class="kicker" id="upiLabel">UPI ID</p>
+        <div class="upi">
+          <code id="upiId" translate="no" aria-labelledby="upiLabel">Not set</code>
+          <button type="button" class="ghost" id="copyUpi">Copy</button>
+        </div>
+        <div id="formQr" class="qr" hidden></div>
+        <p class="fine" id="qrHint">The QR code appears once the amount is ready.</p>
+        <label class="check">
+          <input id="paid" name="paid" type="checkbox" />
+          <span>I have paid this amount</span>
+        </label>
+        <p id="formAlert" class="alert" hidden role="alert"></p>
+        <div class="stack">
+          <button class="button" type="submit" id="submitOrder">Submit order</button>
+        </div>
+      </section>
+    </form>
+
+    <section id="success" class="success" hidden>
+      <p class="eyebrow">Order saved</p>
+      <h2 id="successTitle" tabindex="-1">Send it to the WhatsApp group</h2>
+      <p class="hint" id="successId"></p>
+      <p id="successLead"></p>
+      <div class="stack">
+        <a id="whatsappLink" class="button" target="_blank" rel="noopener">Send to WhatsApp group</a>
+        <a id="groupLink" class="button secondary" target="_blank" rel="noopener" hidden>Open the group</a>
+      </div>
+      <dl id="successSummary" class="summary"></dl>
+      <div id="successQr" class="qr" hidden></div>
+      <p class="fine">Pay this amount if you have not already. Submitting does not check the payment.</p>
+      <button type="button" class="text-button" id="another">Place another order</button>
+    </section>
+  </main>
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
