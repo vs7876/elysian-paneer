@@ -46,7 +46,7 @@ export function formatDate(iso) {
 export const COLLECTION_SLOTS = [
   { value: '08:00', end: '10:00', label: '8-10 AM' },
   { value: '13:00', end: '15:00', label: '1-3 PM' },
-  { value: '17:00', end: '19:00', label: '5-7 PM' },
+  { value: '19:00', end: '21:00', label: '7-9 PM' },
 ];
 
 export function availableSlots(date, now = new Date()) {
