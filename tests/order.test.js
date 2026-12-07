@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CONFIG } from '../js/config.js';
 import {
+  availableSlots,
   buildOrder,
   duplicateMessage,
   formatInr,
@@ -59,6 +60,16 @@ test('pack prices match the society rate card', () => {
   assert.equal(packPrice(CONFIG, 'Malai Paneer', 1000), 840);
   assert.equal(packPrice(CONFIG, 'Low Fat Paneer', 150), null);
   assert.equal(packPrice(CONFIG, 'Low Fat Paneer', 1000), 920);
+});
+
+test('today hides collection windows that have already ended', () => {
+  const today = '2026-12-07';
+  const at = (hour, minute) => new Date(2026, 11, 7, hour, minute);
+  assert.deepEqual(availableSlots(today, at(9, 30)).map((slot) => slot.label), ['8-10 AM', '1-3 PM', '5-7 PM']);
+  assert.deepEqual(availableSlots(today, at(10, 0)).map((slot) => slot.label), ['1-3 PM', '5-7 PM']);
+  assert.deepEqual(availableSlots(today, at(15, 0)).map((slot) => slot.label), ['5-7 PM']);
+  assert.deepEqual(availableSlots(today, at(19, 0)).map((slot) => slot.label), []);
+  assert.deepEqual(availableSlots('2026-12-08', at(19, 0)).map((slot) => slot.label), ['8-10 AM', '1-3 PM', '5-7 PM']);
 });
 
 test('money and phone formatting', () => {

@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 import {
   buildOrder,
   duplicateMessage,
-  COLLECTION_SLOTS,
+  availableSlots,
   formatDate,
   formatGrams,
   formatInr,
@@ -42,6 +42,7 @@ const upiId = document.querySelector('#upiId');
 const copyUpi = document.querySelector('#copyUpi');
 const dateSlots = document.querySelector('#dateSlots');
 const timeSlots = document.querySelector('#timeSlots');
+const timeHint = document.querySelector('#timeHint');
 const duplicateNote = document.querySelector('#duplicateNote');
 const collectionNote = document.querySelector('#collectionNote');
 const themeLight = document.querySelector('#themeLight');
@@ -247,13 +248,18 @@ function renderDates() {
 }
 
 function renderTimes() {
+  const slots = availableSlots(deliveryDateInput.value);
+  if (!slots.some((slot) => slot.value === deliveryTimeInput.value)) deliveryTimeInput.value = '';
   const selected = deliveryTimeInput.value;
   timeSlots.replaceChildren();
-  for (const slot of COLLECTION_SLOTS) {
+  for (const slot of slots) {
     const choice = slotChoice('time', 'timeChoice', slot.value, slot.label);
     choice.querySelector('input').checked = slot.value === selected;
     timeSlots.append(choice);
   }
+  const today = localISODate();
+  timeHint.hidden = slots.length > 0 || deliveryDateInput.value !== today;
+  timeHint.textContent = "Today's collection times have passed. Choose tomorrow.";
 }
 
 function updateSplitNote(grams) {
@@ -461,7 +467,10 @@ updateBill();
 form.addEventListener('input', refreshFromInput);
 form.addEventListener('change', (event) => {
   if (event.target.name === 'paneerType') renderPacks();
-  if (event.target.name === 'dateChoice') deliveryDateInput.value = event.target.value;
+  if (event.target.name === 'dateChoice') {
+    deliveryDateInput.value = event.target.value;
+    renderTimes();
+  }
   if (event.target.name === 'timeChoice') deliveryTimeInput.value = event.target.value;
   refreshFromInput(event);
 });
