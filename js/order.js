@@ -43,6 +43,12 @@ export function formatDate(iso) {
   }).format(new Date(year, month - 1, day));
 }
 
+export const COLLECTION_SLOTS = [
+  { value: '08:00', label: '8-10 AM' },
+  { value: '13:00', label: '1-3 PM' },
+  { value: '17:00', label: '5-7 PM' },
+];
+
 export function normalizeTime(value) {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
   if (!match) return '';
@@ -55,6 +61,8 @@ export function normalizeTime(value) {
 export function formatTime(value) {
   const time = normalizeTime(value);
   if (!time) return '';
+  const slot = COLLECTION_SLOTS.find((item) => item.value === time);
+  if (slot) return slot.label;
   const [hourText, minute] = time.split(':');
   const hour = Number(hourText);
   const period = hour >= 12 ? 'PM' : 'AM';
@@ -216,23 +224,61 @@ export function sheetPayload(order) {
 
 export function whatsappText(order, config) {
   return [
-    `*Paneer order* ${order.orderId}`,
+    `*Order placed* ${order.orderId}`,
     config.societyName,
     '',
     `Name: ${order.name}`,
     `Flat: ${order.flat}`,
     `Mobile: ${formatMobile(order.mobile)}`,
-    `Delivery: ${formatDate(order.deliveryDate)}, ${formatTime(order.deliveryTime)}`,
+    `Collection: ${formatDate(order.deliveryDate)}, ${formatTime(order.deliveryTime)}`,
+    ...(String(config.collectionNote || '').trim() ? [String(config.collectionNote).trim()] : []),
     `Type: ${order.paneerType}`,
     `Qty: ${formatGrams(order.quantityGrams)}`,
     `Amount: ${formatInr(order.amount)}`,
-    `UPI: ${order.upiId}`,
-    `Payment: ${order.paid ? 'Marked as paid' : 'Not marked as paid'}`,
+    `Pay to this UPI: ${order.upiId}`,
+    'Payment is not mandatory Now, it can be done post delivery as well.',
   ].join('\n');
 }
 
-export function whatsappShareUrl(text) {
-  return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+export function duplicateMessage(flat, dateLabel, count) {
+  const orders = count > 1 ? `${count} orders` : 'an order';
+  return `Flat ${flat} already has ${orders} for ${dateLabel}. If you still want to place this order, you can.`;
+}
+
+export async function lookupDuplicate(url, flat, date) {
+  const endpoint = String(url || '').trim();
+  if (!isSheetConfigured({ appsScriptUrl: endpoint })) return { ok: false };
+  let response;
+  try {
+    const lookup = new URL(endpoint);
+    lookup.searchParams.set('flat', String(flat).trim());
+    lookup.searchParams.set('date', date);
+    response = await fetch(lookup, { method: 'GET', redirect: 'follow' });
+  } catch {
+    return { ok: false };
+  }
+  let data;
+  try {
+    data = JSON.parse(await response.text());
+  } catch {
+    return { ok: false };
+  }
+  if (!data || data.ok !== true || typeof data.duplicate !== 'boolean') return { ok: false };
+  const count = Number(data.count);
+  return { ok: true, duplicate: data.duplicate, count: Number.isFinite(count) && count > 0 ? count : (data.duplicate ? 1 : 0) };
+}
+
+export function savedDuplicateCount(result) {
+  if (!result || result.duplicate !== true) return 0;
+  const count = Number(result.count);
+  return Number.isFinite(count) && count > 0 ? count : 1;
+}
+
+export function whatsappShareUrl(text, mobile) {
+  const digits = normalizeMobile(mobile);
+  const encoded = encodeURIComponent(text);
+  if (!digits) return `https://wa.me/?text=${encoded}`;
+  return `https://wa.me/91${digits}?text=${encoded}`;
 }
 
 export async function submitToSheet(url, payload) {

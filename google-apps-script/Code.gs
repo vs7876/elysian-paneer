@@ -22,8 +22,14 @@ var HEADERS = [
   'Marked as paid'
 ];
 
-function doGet() {
-  return json({ ok: true, service: 'elysian-paneer' });
+function doGet(e) {
+  try {
+    var params = e && e.parameter ? e.parameter : {};
+    if (params.flat && params.date) return json(lookupFlatDate_(params.flat, params.date));
+    return json({ ok: true, service: 'elysian-paneer' });
+  } catch (err) {
+    return json({ ok: false, error: cleanError(err) });
+  }
 }
 
 function doPost(e) {
@@ -43,6 +49,7 @@ function saveOrder(data) {
   lock.waitLock(15000);
   try {
     var sheet = ensureSheet_();
+    var existing = countFlatDate_(sheet, order.flat, order.deliveryDate);
     var row = sheet.getLastRow() + 1;
     sheet.getRange(row, 1, 1, HEADERS.length).setValues([[
       new Date(),
@@ -58,7 +65,7 @@ function saveOrder(data) {
       order.upiId,
       order.paid
     ]]);
-    return json({ ok: true, orderId: order.orderId });
+    return json({ ok: true, orderId: order.orderId, duplicate: existing > 0, count: existing });
   } finally {
     lock.releaseLock();
   }
@@ -125,6 +132,41 @@ function ensureSheet_() {
   sheet.getRange('J:J').setNumberFormat('#,##0.00');
   sheet.getRange('K:L').setNumberFormat('@');
   return sheet;
+}
+
+function lookupFlatDate_(flat, date) {
+  var wantedDate = String(date || '').trim();
+  if (!normalizeKey_(flat) || !/^\d{4}-\d{2}-\d{2}$/.test(wantedDate)) {
+    throw new Error('The order could not be read.');
+  }
+  var count = countFlatDate_(ensureSheet_(), flat, wantedDate);
+  return { ok: true, duplicate: count > 0, count: count };
+}
+
+function countFlatDate_(sheet, flat, date) {
+  var wantedFlat = normalizeKey_(flat);
+  var wantedDate = String(date || '').trim();
+  var last = sheet.getLastRow();
+  if (last < 2 || !wantedFlat) return 0;
+  var values = sheet.getRange(2, 3, last - 1, 5).getValues();
+  var count = 0;
+  for (var i = 0; i < values.length; i++) {
+    if (sheetDate_(values[i][0]) === wantedDate && normalizeKey_(values[i][4]) === wantedFlat) count++;
+  }
+  return count;
+}
+
+function sheetDate_(value) {
+  if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, 'Asia/Kolkata', 'yyyy-MM-dd');
+  }
+  var text = String(value == null ? '' : value).trim();
+  var match = /^(\d{4}-\d{2}-\d{2})/.exec(text);
+  return match ? match[1] : text;
+}
+
+function normalizeKey_(value) {
+  return String(value == null ? '' : value).replace(/^'/, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function safeText_(value, max) {

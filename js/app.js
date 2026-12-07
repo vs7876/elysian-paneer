@@ -1,27 +1,29 @@
 import { CONFIG } from './config.js';
 import {
   buildOrder,
+  duplicateMessage,
+  COLLECTION_SLOTS,
   formatDate,
   formatGrams,
   formatInr,
   formatMobile,
   maxPackGrams,
   formatTime,
-  isGroupInvite,
   isSheetConfigured,
+  lookupDuplicate,
+  normalizeMobile,
   isUpiConfigured,
   localISODate,
   packsFor,
   previewBill,
   sheetPayload,
   submitToSheet,
-  upiLink,
   whatsappShareUrl,
   whatsappText,
 } from './order.js';
 
-const qrcode = globalThis.qrcode;
 const MEMORY_KEY = 'elysian-paneer-contact';
+const THEME_KEY = 'elysian-paneer-theme';
 const FIELD_ORDER = ['deliveryDate', 'deliveryTime', 'name', 'mobile', 'flat', 'paneerType', 'quantityGrams'];
 
 const form = document.querySelector('#orderForm');
@@ -32,16 +34,18 @@ const successLead = document.querySelector('#successLead');
 const successId = document.querySelector('#successId');
 const successSummary = document.querySelector('#successSummary');
 const whatsappLink = document.querySelector('#whatsappLink');
-const groupLink = document.querySelector('#groupLink');
 const another = document.querySelector('#another');
 const formAlert = document.querySelector('#formAlert');
 const amount = document.querySelector('#amount');
 const billDetail = document.querySelector('#billDetail');
 const upiId = document.querySelector('#upiId');
 const copyUpi = document.querySelector('#copyUpi');
-const qrHint = document.querySelector('#qrHint');
-const formQr = document.querySelector('#formQr');
-const successQr = document.querySelector('#successQr');
+const dateSlots = document.querySelector('#dateSlots');
+const timeSlots = document.querySelector('#timeSlots');
+const duplicateNote = document.querySelector('#duplicateNote');
+const collectionNote = document.querySelector('#collectionNote');
+const themeLight = document.querySelector('#themeLight');
+const themeDark = document.querySelector('#themeDark');
 const submitButton = document.querySelector('#submitOrder');
 const quantityPacks = document.querySelector('#quantityPacks');
 const quantityHint = document.querySelector('#quantityHint');
@@ -51,18 +55,42 @@ const deliveryTimeInput = document.querySelector('#deliveryTime');
 const nameInput = document.querySelector('#name');
 const mobileInput = document.querySelector('#mobile');
 const flatInput = document.querySelector('#flat');
-const paidInput = document.querySelector('#paid');
 const paneerTypes = document.querySelector('#paneerTypes');
 
-const qrCache = new WeakMap();
 let submitting = false;
+let proceedKey = '';
 
-if (qrcode?.stringToBytesFuncs?.['UTF-8']) {
-  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  const color = document.querySelector('meta[name="theme-color"]');
+  if (color) color.content = next === 'light' ? '#f2f2f7' : '#1c1c1e';
+  themeLight.setAttribute('aria-pressed', String(next === 'light'));
+  themeDark.setAttribute('aria-pressed', String(next === 'dark'));
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // The chosen mode still applies for this visit.
+  }
 }
 
-function groupName() {
-  return String(CONFIG.whatsappGroupName || '').trim() || 'the WhatsApp group';
+function orderKey(order) {
+  return `${String(order.flat).trim().toLowerCase()}|${order.deliveryDate}`;
+}
+
+function showDuplicate(message) {
+  duplicateNote.hidden = !message;
+  duplicateNote.textContent = message || '';
+}
+
+function clearDuplicatePrompt() {
+  proceedKey = '';
+  showDuplicate('');
+}
+
+function orderWhatsApp() {
+  const digits = normalizeMobile(CONFIG.whatsappNumber);
+  return digits ? formatMobile(digits) : String(CONFIG.whatsappNumber || '').trim();
 }
 
 function radioList(field) {
@@ -87,7 +115,7 @@ function readInput() {
     flat: flatInput.value,
     paneerType: paneerRadios().find((radio) => radio.checked)?.value || '',
     quantityGrams: selectedQuantity(),
-    paid: paidInput.checked,
+    paid: false,
   };
 }
 
@@ -153,7 +181,7 @@ function renderSetup() {
     notes.push('Do not share this page yet.');
   }
   if (!isUpiConfigured(CONFIG)) {
-    notes.push('Add the society UPI ID in js/config.js. The QR code stays hidden until then.');
+    notes.push('Add the society UPI ID in js/config.js.');
   }
   if (!isSheetConfigured(CONFIG)) {
     notes.push('Paste the Google Apps Script URL into js/config.js. Orders are not saved until then.');
@@ -167,39 +195,65 @@ function renderSetup() {
   setup.hidden = notes.length === 0;
 }
 
-function drawQr(container, link) {
-  if (qrCache.get(container) === link) return;
-  qrCache.set(container, link);
-  if (!link || typeof qrcode !== 'function') {
-    container.hidden = true;
-    container.replaceChildren();
-    return;
+function shiftDate(iso, days) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return localISODate(date);
+}
+
+function dayParts(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function slotChoice(className, name, value, label, detail) {
+  const choice = document.createElement('label');
+  choice.className = className;
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = name;
+  input.value = value;
+  const text = document.createElement('span');
+  const title = document.createElement('strong');
+  title.textContent = label;
+  text.append(title);
+  if (detail) {
+    const sub = document.createElement('small');
+    sub.textContent = detail;
+    text.append(sub);
   }
-  try {
-    const drawing = qrcode(0, 'M');
-    drawing.addData(link);
-    drawing.make();
-    container.innerHTML = drawing.createSvgTag({
-      cellSize: 4,
-      margin: 8,
-      scalable: true,
-      alt: 'UPI QR code',
-      title: 'UPI QR code',
-    });
-    container.hidden = false;
-  } catch {
-    container.hidden = true;
-    container.replaceChildren();
+  input.setAttribute('aria-label', detail ? `${label}, ${detail}` : label);
+  choice.append(input, text);
+  return choice;
+}
+
+function renderDates() {
+  const today = localISODate();
+  const selected = deliveryDateInput.value;
+  dateSlots.replaceChildren();
+  for (let offset = 0; offset < 3; offset += 1) {
+    const iso = shiftDate(today, offset);
+    const title = offset === 0
+      ? 'Today'
+      : offset === 1
+        ? 'Tomorrow'
+        : new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(dayParts(iso));
+    const detail = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(dayParts(iso));
+    const choice = slotChoice('day', 'dateChoice', iso, title, detail);
+    choice.querySelector('input').checked = iso === selected;
+    dateSlots.append(choice);
   }
 }
 
-function paymentLink(amountValue, note) {
-  return upiLink({
-    upiId: CONFIG.upiId.trim(),
-    payeeName: CONFIG.payeeName || CONFIG.societyName,
-    amount: amountValue,
-    note,
-  });
+function renderTimes() {
+  const selected = deliveryTimeInput.value;
+  timeSlots.replaceChildren();
+  for (const slot of COLLECTION_SLOTS) {
+    const choice = slotChoice('time', 'timeChoice', slot.value, slot.label);
+    choice.querySelector('input').checked = slot.value === selected;
+    timeSlots.append(choice);
+  }
 }
 
 function updateSplitNote(grams) {
@@ -217,25 +271,15 @@ function updateBill() {
   if (bill.amount == null) {
     amount.textContent = '—';
     billDetail.textContent = bill.note || 'Choose a pack size.';
-    submitButton.textContent = 'Submit order';
-    drawQr(formQr, '');
-    qrHint.textContent = isUpiConfigured(CONFIG)
-      ? 'The QR code appears once the amount is ready.'
-      : 'Add a UPI ID in js/config.js to show the QR code.';
+    submitButton.textContent = proceedKey ? 'Place order anyway' : 'Submit order';
     return;
   }
 
   amount.textContent = formatInr(bill.amount);
   billDetail.textContent = `${bill.paneerType} · ${formatGrams(bill.quantityGrams)}`;
-  submitButton.textContent = `Submit order · ${formatInr(bill.amount)}`;
-  if (!isUpiConfigured(CONFIG)) {
-    drawQr(formQr, '');
-    qrHint.textContent = 'Add a UPI ID in js/config.js to show the QR code.';
-    return;
-  }
-  const note = input.flat.trim() ? `Paneer ${input.flat.trim()}` : 'Paneer order';
-  drawQr(formQr, paymentLink(bill.amount, note));
-  qrHint.textContent = 'This QR includes the amount. Confirm it in your UPI app before you pay.';
+  submitButton.textContent = proceedKey
+    ? 'Place order anyway'
+    : `Submit order · ${formatInr(bill.amount)}`;
 }
 
 function clearFieldErrors() {
@@ -283,8 +327,7 @@ function fillSummary(order) {
     ['Mobile', formatMobile(order.mobile)],
     ['Paneer', `${order.paneerType}, ${formatGrams(order.quantityGrams)}`],
     ['Amount', formatInr(order.amount)],
-    ['UPI', order.upiId],
-    ['Payment', order.paid ? 'Marked as paid' : 'Not marked as paid'],
+    ['Pay to', order.upiId],
   ];
   successSummary.replaceChildren();
   for (const [label, value] of rows) {
@@ -302,23 +345,17 @@ function showSuccess(order, url, opened) {
   form.hidden = true;
   setup.hidden = true;
   success.hidden = false;
-  successId.textContent = order.orderId;
-  const group = groupName();
+  successId.textContent = `Order number ${order.orderId}`;
+  const recipient = orderWhatsApp();
   successLead.textContent = opened
-    ? `WhatsApp should be open with this order. Choose the ${group} group and press send.`
-    : `Tap the button, choose the ${group} group, and press send.`;
+    ? `Order ${order.orderId} is placed. WhatsApp is open with these details for ${recipient}. Press send.`
+    : `Order ${order.orderId} is placed.`;
   whatsappLink.href = url;
-  whatsappLink.textContent = `Send to ${group}`;
+  whatsappLink.textContent = `Send details to ${recipient}`;
+  whatsappLink.hidden = opened;
   fillSummary(order);
-  drawQr(successQr, paymentLink(order.amount, `Paneer ${order.flat} ${order.orderId}`));
-  if (isGroupInvite(CONFIG.whatsappGroupUrl)) {
-    groupLink.href = CONFIG.whatsappGroupUrl;
-    groupLink.hidden = false;
-  } else {
-    groupLink.hidden = true;
-  }
   successTitle.focus();
-  window.scrollTo(0, 0);
+  success.scrollTop = 0;
 }
 
 function rememberContact(order) {
@@ -394,28 +431,38 @@ function refreshFromInput(event) {
     }
   }
   if (!formAlert.hidden) formAlert.hidden = true;
+  const field = event?.target?.name;
+  if (field === 'flat' || field === 'dateChoice') clearDuplicatePrompt();
   if (!submitting) updateBill();
 }
 
+let savedTheme = 'dark';
+try {
+  if (localStorage.getItem(THEME_KEY) === 'light') savedTheme = 'light';
+} catch {
+  savedTheme = 'dark';
+}
+applyTheme(savedTheme);
+themeLight.addEventListener('click', () => applyTheme('light'));
+themeDark.addEventListener('click', () => applyTheme('dark'));
+collectionNote.textContent = CONFIG.collectionNote;
 document.querySelector('#societyName').textContent = CONFIG.societyName;
 document.title = `${CONFIG.societyName} paneer order`;
 upiId.textContent = isUpiConfigured(CONFIG) ? CONFIG.upiId.trim() : 'Not set';
 copyUpi.hidden = !isUpiConfigured(CONFIG);
-deliveryDateInput.min = localISODate();
-
+renderDates();
+renderTimes();
 renderTypes();
 renderPacks();
 renderSetup();
 recallContact();
 updateBill();
 
-deliveryDateInput.addEventListener('focus', () => {
-  deliveryDateInput.min = localISODate();
-});
-
 form.addEventListener('input', refreshFromInput);
 form.addEventListener('change', (event) => {
   if (event.target.name === 'paneerType') renderPacks();
+  if (event.target.name === 'dateChoice') deliveryDateInput.value = event.target.value;
+  if (event.target.name === 'timeChoice') deliveryTimeInput.value = event.target.value;
   refreshFromInput(event);
 });
 
@@ -446,8 +493,33 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  const key = orderKey(built.order);
+  if (proceedKey !== key) {
+    submitting = true;
+    setFormDisabled(true);
+    submitButton.textContent = 'Checking…';
+    let found = { ok: false };
+    try {
+      found = await lookupDuplicate(CONFIG.appsScriptUrl, built.order.flat, built.order.deliveryDate);
+    } catch {
+      found = { ok: false };
+    } finally {
+      submitting = false;
+      setFormDisabled(false);
+    }
+    if (!found.ok || found.duplicate) {
+      proceedKey = key;
+      showDuplicate(found.duplicate
+        ? duplicateMessage(built.order.flat, formatDate(built.order.deliveryDate), found.count)
+        : 'The sheet could not be checked. If you still want to place this order, you can.');
+      updateBill();
+      duplicateNote.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+  }
+
   submitting = true;
-  const url = whatsappShareUrl(whatsappText(built.order, CONFIG));
+  const url = whatsappShareUrl(whatsappText(built.order, CONFIG), CONFIG.whatsappNumber);
   const savePromise = submitToSheet(CONFIG.appsScriptUrl, sheetPayload(built.order));
   const popup = openWhatsApp(url);
   setFormDisabled(true);
@@ -456,6 +528,7 @@ form.addEventListener('submit', async (event) => {
   try {
     await savePromise;
     rememberContact(built.order);
+    clearDuplicatePrompt();
     showSuccess(built.order, url, Boolean(popup));
   } catch (error) {
     try {
@@ -477,13 +550,15 @@ another.addEventListener('click', () => {
   form.hidden = false;
   deliveryDateInput.value = '';
   deliveryTimeInput.value = '';
-  paidInput.checked = false;
+  renderDates();
+  renderTimes();
   for (const radio of paneerRadios()) radio.checked = false;
   renderPacks();
   clearFieldErrors();
   formAlert.hidden = true;
+  clearDuplicatePrompt();
   renderSetup();
   updateBill();
-  deliveryDateInput.focus();
-  window.scrollTo(0, 0);
+  document.querySelector('#screen').scrollTop = 0;
+  dateSlots.querySelector('input')?.focus();
 });

@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
-import vm from 'node:vm';
 import { CONFIG } from '../js/config.js';
 import {
   buildOrder,
+  duplicateMessage,
   formatInr,
   formatMobile,
   formatTime,
   isGroupInvite,
   isSheetConfigured,
   isUpiConfigured,
+  lookupDuplicate,
   makeOrderId,
   normalizeMobile,
+  savedDuplicateCount,
   packPrice,
   previewBill,
   sheetPayload,
@@ -64,6 +65,9 @@ test('money and phone formatting', () => {
   assert.match(formatInr(200), /200$/);
   assert.match(formatInr(112.5), /112\.50$/);
   assert.equal(formatMobile('9876543210'), '+91 98765 43210');
+  assert.equal(formatTime('08:00'), '8-10 AM');
+  assert.equal(formatTime('13:00'), '1-3 PM');
+  assert.equal(formatTime('17:00'), '5-7 PM');
   assert.equal(formatTime('07:05'), '7:05 AM');
   assert.equal(formatTime('19:30:00'), '7:30 PM');
   assert.equal(formatTime('00:15'), '12:15 AM');
@@ -132,15 +136,18 @@ test('upi link keeps the VPA and includes the amount', () => {
   );
 });
 
-test('whatsapp message carries the order and opens a chooser', () => {
+test('whatsapp message carries the order and opens 9900047281', () => {
   const order = buildOrder(validInput, config, '2026-12-07', 0.1).order;
   const text = whatsappText(order, config);
-  assert.match(text, /\*Paneer order\* EP-261208-1900/);
+  assert.match(text, /\*Order placed\* EP-261208-1900/);
   assert.match(text, /Flat: A-1204/);
   assert.match(text, /Qty: 500 g/);
-  assert.match(text, /Marked as paid/);
-  const url = new URL(whatsappShareUrl(text));
-  assert.equal(url.hostname, 'api.whatsapp.com');
+  assert.match(text, /Please collect the paneer from Prestige Elysian, Tower 1, Flat No 1088/);
+  assert.match(text, /Pay to this UPI/);
+  assert.match(text, /Payment is not mandatory Now, it can be done post delivery as well/);
+  const url = new URL(whatsappShareUrl(text, config.whatsappNumber));
+  assert.equal(url.hostname, 'wa.me');
+  assert.equal(url.pathname, '/919900047281');
   assert.match(url.searchParams.get('text'), /A-1204/);
 });
 
@@ -161,24 +168,37 @@ test('order ids stay four digits', () => {
   assert.equal(makeOrderId('2026-12-08', 1), 'EP-261208-9999');
 });
 
-test('upi payload fits in a QR code', () => {
-  const context = {};
-  vm.runInNewContext(
-    fs.readFileSync(new URL('../vendor/qrcode.js', import.meta.url), 'utf8'),
-    context,
+test('a saved sheet row reports an existing flat and date', () => {
+  assert.equal(savedDuplicateCount({ ok: true, orderId: 'EP-261207-1234' }), 0);
+  assert.equal(savedDuplicateCount({ ok: true, duplicate: true, count: 1 }), 1);
+  assert.equal(savedDuplicateCount({ ok: true, duplicate: true, count: 2 }), 2);
+  assert.match(
+    duplicateMessage('1042', '7 Dec 2026', 1),
+    /Flat 1042 already has an order for 7 Dec 2026\. If you still want to place this order, you can\./,
   );
-  const qrcode = context.qrcode;
-  const drawing = qrcode(0, 'M');
-  drawing.addData(upiLink({
-    upiId: 'society@okaxis',
-    payeeName: 'Prestige Elysian Paneer',
-    amount: 200,
-    note: 'Paneer A-1204',
-  }));
-  drawing.make();
-  const svg = drawing.createSvgTag({ cellSize: 4, margin: 8, scalable: true, alt: 'UPI QR code' });
-  assert.match(svg, /<svg/);
-  assert.match(svg, /viewBox/);
+});
+
+test('sheet lookup asks for the flat and date before an order is saved', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  try {
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      return new Response(JSON.stringify({ ok: true, duplicate: true, count: 1 }));
+    };
+    const found = await lookupDuplicate(
+      'https://script.google.com/macros/s/AKfycbw123_abc-XYZ/exec',
+      '1042',
+      '2026-12-07',
+    );
+    assert.equal(found.duplicate, true);
+    assert.equal(found.count, 1);
+    const lookup = new URL(calls[0]);
+    assert.equal(lookup.searchParams.get('flat'), '1042');
+    assert.equal(lookup.searchParams.get('date'), '2026-12-07');
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test('sheet submit posts plain text and reads the JSON result', async (t) => {

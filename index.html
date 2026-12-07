@@ -1,10 +1,18 @@
 <!DOCTYPE html>
-<html lang="en-IN">
+<html lang="en-IN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#efe7db" />
+  <meta name="theme-color" content="#1c1c1e" />
+  <script>
+    try {
+      if (localStorage.getItem('elysian-paneer-theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.querySelector('meta[name="theme-color"]').content = '#f2f2f7';
+      }
+    } catch (error) {}
+  </script>
   <meta name="description" content="Order Malai or Low Fat paneer for a Prestige Elysian flat." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -14,56 +22,62 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <main class="wrap">
-    <header class="brand">
+  <div class="app">
+    <header class="appbar">
       <div class="mark" aria-hidden="true">P</div>
-      <div>
+      <div class="brand">
         <p class="eyebrow">Paneer order</p>
         <h1 id="societyName" translate="no">Prestige Elysian</h1>
       </div>
+      <div class="theme-switch" role="group" aria-label="Colour mode">
+        <button type="button" id="themeLight" aria-pressed="false">Light</button>
+        <button type="button" id="themeDark" aria-pressed="true">Dark</button>
+      </div>
     </header>
-    <p class="lede">Choose a delivery time, see the amount, and pay by UPI.</p>
 
     <noscript>
       <p class="banner">Turn on JavaScript to place a paneer order.</p>
     </noscript>
-
     <div id="setup" class="banner" hidden></div>
 
     <form id="orderForm" novalidate>
+      <div class="screen" id="screen">
       <fieldset>
-        <legend>Delivery expected</legend>
-        <p class="hint">When the paneer should reach your flat.</p>
-        <div class="pair">
-          <div class="field" data-field="deliveryDate">
-            <label for="deliveryDate">Date</label>
-            <input id="deliveryDate" name="deliveryDate" type="date" required />
-            <p class="field-error" id="deliveryDateError" hidden></p>
-          </div>
-          <div class="field" data-field="deliveryTime">
-            <label for="deliveryTime">Time</label>
-            <input id="deliveryTime" name="deliveryTime" type="time" step="60" required />
-            <p class="field-error" id="deliveryTimeError" hidden></p>
-          </div>
+        <legend>Collection</legend>
+        <p class="hint">When will you collect the paneer?</p>
+        <p class="collect-note" id="collectionNote">Please collect the paneer from Prestige Elysian, Tower 1, Flat No 1088</p>
+        <div class="field" data-field="deliveryDate">
+          <p class="pack-label" id="dateLabel">Date</p>
+          <div class="days" id="dateSlots" role="radiogroup" aria-labelledby="dateLabel"></div>
+          <input id="deliveryDate" name="deliveryDate" type="hidden" />
+          <p class="field-error" id="deliveryDateError" hidden></p>
+        </div>
+        <div class="field" data-field="deliveryTime">
+          <p class="pack-label" id="timeLabel">Time</p>
+          <div class="times" id="timeSlots"></div>
+          <input id="deliveryTime" name="deliveryTime" type="hidden" />
+          <p class="field-error" id="deliveryTimeError" hidden></p>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Your details</legend>
-        <div class="field" data-field="name">
-          <label for="name">Name</label>
-          <input id="name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="60" required />
-          <p class="field-error" id="nameError" hidden></p>
-        </div>
-        <div class="field" data-field="mobile">
-          <label for="mobile">Mobile number</label>
-          <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile" required />
-          <p class="field-error" id="mobileError" hidden></p>
-        </div>
-        <div class="field" data-field="flat">
-          <label for="flat">Flat number</label>
-          <input id="flat" name="flat" type="text" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="A-1204" required />
-          <p class="field-error" id="flatError" hidden></p>
+        <div class="group">
+          <div class="field" data-field="name">
+            <label for="name">Name</label>
+            <input id="name" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="60" required />
+            <p class="field-error" id="nameError" hidden></p>
+          </div>
+          <div class="field" data-field="mobile">
+            <label for="mobile">Mobile number</label>
+            <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile" required />
+            <p class="field-error" id="mobileError" hidden></p>
+          </div>
+          <div class="field" data-field="flat">
+            <label for="flat">Flat number</label>
+            <input id="flat" name="flat" type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="1111" required />
+            <p class="field-error" id="flatError" hidden></p>
+          </div>
         </div>
       </fieldset>
 
@@ -81,43 +95,37 @@
       </fieldset>
 
       <section class="pay" aria-labelledby="payTitle">
-        <h2 id="payTitle">Amount to pay</h2>
-        <p class="amount" id="amount" aria-live="polite">—</p>
+        <h2 id="payTitle">Pay to this UPI</h2>
+        <p class="fine">Payment is not mandatory Now, it can be done post delivery as well.</p>
         <p class="bill-detail" id="billDetail">Choose a paneer and a pack size to see the amount.</p>
         <p class="kicker" id="upiLabel">UPI ID</p>
         <div class="upi">
           <code id="upiId" translate="no" aria-labelledby="upiLabel">Not set</code>
           <button type="button" class="ghost" id="copyUpi">Copy</button>
         </div>
-        <div id="formQr" class="qr" hidden></div>
-        <p class="fine" id="qrHint">The QR code appears once the amount is ready.</p>
-        <label class="check">
-          <input id="paid" name="paid" type="checkbox" />
-          <span>I have paid this amount</span>
-        </label>
         <p id="formAlert" class="alert" hidden role="alert"></p>
-        <div class="stack">
-          <button class="button" type="submit" id="submitOrder">Submit order</button>
-        </div>
       </section>
+      </div>
+      <p class="split-note dock-note" id="duplicateNote" hidden></p>
+      <div class="dock">
+        <div class="dock-total">
+          <span>Amount</span>
+          <p class="amount" id="amount" aria-live="polite">—</p>
+        </div>
+        <button class="button" type="submit" id="submitOrder">Submit order</button>
+      </div>
     </form>
 
     <section id="success" class="success" hidden>
-      <p class="eyebrow">Order saved</p>
-      <h2 id="successTitle" tabindex="-1">Send it to the WhatsApp group</h2>
+      <p class="eyebrow">Order placed</p>
+      <h2 id="successTitle" tabindex="-1">Your order is placed</h2>
       <p class="hint" id="successId"></p>
       <p id="successLead"></p>
-      <div class="stack">
-        <a id="whatsappLink" class="button" target="_blank" rel="noopener">Send to WhatsApp group</a>
-        <a id="groupLink" class="button secondary" target="_blank" rel="noopener" hidden>Open the group</a>
-      </div>
       <dl id="successSummary" class="summary"></dl>
-      <div id="successQr" class="qr" hidden></div>
-      <p class="fine">Pay this amount if you have not already. Submitting does not check the payment.</p>
+      <a id="whatsappLink" class="button" target="_blank" rel="noopener" hidden>Send to WhatsApp group</a>
       <button type="button" class="text-button" id="another">Place another order</button>
     </section>
-  </main>
-  <script src="vendor/qrcode.js"></script>
+  </div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
