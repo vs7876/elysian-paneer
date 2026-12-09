@@ -529,24 +529,18 @@ form.addEventListener('submit', async (event) => {
 
   submitting = true;
   const url = whatsappShareUrl(whatsappText(built.order, CONFIG), CONFIG.whatsappNumber);
-  const savePromise = submitToSheet(CONFIG.appsScriptUrl, sheetPayload(built.order));
-  const popup = openWhatsApp(url);
   setFormDisabled(true);
   submitButton.textContent = 'Saving order…';
 
   try {
-    await savePromise;
+    await submitToSheet(CONFIG.appsScriptUrl, sheetPayload(built.order));
     rememberContact(built.order);
     clearDuplicatePrompt();
+    const popup = openWhatsApp(url);
     showSuccess(built.order, url, Boolean(popup));
   } catch (error) {
-    try {
-      if (popup && !popup.closed) popup.close();
-    } catch {
-      // WhatsApp may already have taken the window.
-    }
     const message = error instanceof Error ? error.message : 'The order was not saved.';
-    showAlert(popup ? `${message} If WhatsApp opened, do not send that message.` : message);
+    showAlert(message);
   } finally {
     submitting = false;
     setFormDisabled(false);
