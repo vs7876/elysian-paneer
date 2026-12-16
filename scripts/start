@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+. "$(CDPATH= cd -- "$(dirname "$0")" && pwd)/common.sh"
+
+if server_running; then
+  echo "Order page is already running at $URL"
+  exit 0
+fi
+
+mkdir -p "$RUN_DIR"
+rm -f "$PID_FILE"
+cd "$ROOT"
+nohup python3 -m http.server "$PORT" --bind "$HOST" >>"$LOG_FILE" 2>&1 &
+echo $! >"$PID_FILE"
+
+i=0
+while [ "$i" -lt 25 ]; do
+  if curl -fsS -o /dev/null "$URL" 2>/dev/null; then
+    echo "Order page is running at $URL"
+    exit 0
+  fi
+  if ! server_running; then
+    echo "The order page did not stay running. See $LOG_FILE" >&2
+    exit 1
+  fi
+  i=$((i + 1))
+  sleep 0.2
+done
+
+echo "The order page did not answer at $URL. See $LOG_FILE" >&2
+exit 1

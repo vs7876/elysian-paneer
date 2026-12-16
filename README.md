@@ -67,10 +67,12 @@ The UPI ID and the Apps Script URL are visible to anyone who can open the page. 
 ## Try it on this computer
 
 ```bash
-python3 -m http.server 8765
+./scripts/start
+./scripts/stop
+./scripts/restart
 ```
 
-Open http://127.0.0.1:8765/ . Check the amount maths with:
+Start opens http://127.0.0.1:8765/ . Stop turns that local page off. Restart stops it and starts it again. Check the amount maths with:
 
 ```bash
 npm test

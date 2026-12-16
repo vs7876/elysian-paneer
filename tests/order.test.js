@@ -45,6 +45,7 @@ test('pack prices match the society rate card', () => {
     300: 260,
     400: 340,
     500: 420,
+    750: 630,
     1000: 840,
   });
   assert.deepEqual(CONFIG.prices['Low Fat Paneer'], {
@@ -54,11 +55,14 @@ test('pack prices match the society rate card', () => {
     300: 280,
     400: 370,
     500: 460,
+    750: 690,
     1000: 920,
   });
   assert.equal(packPrice(CONFIG, 'Malai Paneer', 150), null);
+  assert.equal(packPrice(CONFIG, 'Malai Paneer', 750), 630);
   assert.equal(packPrice(CONFIG, 'Malai Paneer', 1000), 840);
   assert.equal(packPrice(CONFIG, 'Low Fat Paneer', 150), null);
+  assert.equal(packPrice(CONFIG, 'Low Fat Paneer', 750), 690);
   assert.equal(packPrice(CONFIG, 'Low Fat Paneer', 1000), 920);
 });
 
