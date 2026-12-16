@@ -118,6 +118,15 @@ test('today is allowed and yesterday is not', () => {
   assert.match(yesterday.errors.deliveryDate, /today or a later date/);
 });
 
+test('flat numbers can include letters and symbols', () => {
+  for (const flat of ['D102', 'd-102', '#D102', 'A/1204', 'Block 2 · 12']) {
+    const result = buildOrder({ ...validInput, flat }, config, '2026-12-07', 0);
+    assert.equal(result.ok, true, flat);
+    assert.equal(result.order.flat, flat);
+  }
+  assert.equal(buildOrder({ ...validInput, flat: '   ' }, config, '2026-12-07', 0).ok, false);
+});
+
 test('empty orders report every missing field', () => {
   const result = buildOrder({}, { prices: {} }, '2026-12-07');
   assert.equal(result.ok, false);

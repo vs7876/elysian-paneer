@@ -185,8 +185,8 @@ export function buildOrder(input, config, today, roll) {
   if (!deliveryTime) errors.deliveryTime = 'Choose the delivery time.';
   if (!/^[\p{L}][\p{L} .'-]{1,59}$/u.test(name)) errors.name = 'Enter the name for this order.';
   if (!mobile) errors.mobile = 'Enter a 10-digit mobile number.';
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9 /-]{0,19}$/.test(flat)) {
-    errors.flat = 'Enter the flat number, such as A-1204.';
+  if (!flat || flat.length > 20 || /[\u0000-\u001F\u007F]/.test(flat)) {
+    errors.flat = 'Enter the flat number.';
   }
 
   if (!paneerType) errors.paneerType = 'Choose Malai Paneer or Low Fat Paneer.';
